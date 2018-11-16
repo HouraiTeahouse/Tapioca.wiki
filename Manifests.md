@@ -6,19 +6,36 @@ TODO(james7132): Document.
 ```
 
 ## Fetching Manifests
-```
-TODO(james7132): Document.
-```
+Manifests are fetched via the `GetLatestManifest` gRPC endpoint. A call will attempt to update the local client with the latest manifest with one of of the three following responses:
+
+ * Empty: the client is up to date with the latest
+ * A diff between the client's local manifest and the latest manifest (format TBD)
+ * The full manifest for the latest build.
+
+The build id and CRC64 checksum is included in all of the responses to validate the resultant ManifestProto. If the checksum does not match, The client should retry by repeating the same request, but without specifying the `local_build_id` parameter (effectively always requesting the full manifest).
+
+Repeated failures, either for network issues or issues creating a valid manifest, should employ exponential backoff. Consistently sending repeated requests may result in the client being rate limited.
+
+Clients should save a local copy of the latest manifest for every game/branch combination downloaded to reduce the amount of bandwidth consumed by both client and server in future requests.
 
 ## Replicating a build from a Manifest
 ```
 TODO(james7132): Document.
 ```
 
-### Diffing Manifests
+## Diffing Manifests
 ```
 TODO(james7132): Document.
 ```
+
+### Local Installation Verification
+A local game build can be verified using the following operation primitves:
+
+ * Fetch the remote manifest to validate against.
+ * Generate a manifest from the local game files.
+ * Diff the local manifest against the remote manifest.
+
+If the resultant diff is empty, the local installation matches the remote.
 
 ## ManifestProto Format
 Go clients should generally use `Manifest.ToProto`/`ManifestBuilder.FromProto` to convert manifests to and from it's wire format. For other clients, this section documents how to read and parse the protobuf into a more usable format.
